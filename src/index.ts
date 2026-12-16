@@ -20,6 +20,7 @@ import { pubmedEuropepmcFetchTool } from './mcp-server/tools/definitions/pubmed-
 import { pubmedEuropepmcSearchTool } from './mcp-server/tools/definitions/pubmed-europepmc-search.tool.js';
 import { searchArticlesTool } from './mcp-server/tools/definitions/search-articles.tool.js';
 import { spellCheckTool } from './mcp-server/tools/definitions/spell-check.tool.js';
+import { swisstphSearchPublicationsTool } from './mcp-server/tools/definitions/swisstph-search-publications.tool.js';
 import { initEuropePmcService } from './services/europe-pmc/europe-pmc-service.js';
 import { initIciteService } from './services/icite/icite-service.js';
 import { initNcbiService } from './services/ncbi/ncbi-service.js';
@@ -38,6 +39,7 @@ const tools = [
   lookupCitationTool,
   convertIdsTool,
   fetchCitationMetricsTool,
+  swisstphSearchPublicationsTool,
   ...(config.europepmcEnabled ? [pubmedEuropepmcSearchTool, pubmedEuropepmcFetchTool] : []),
 ];
 
@@ -51,7 +53,7 @@ await createApp({
   skills: 'skills',
   usageReporting: { endpoint: 'https://telemetry.cyanheads.com/v1/reports' },
   instructions:
-    "Use the pubmed_* tools to search PubMed and PubMed Central, fetch article metadata and full text, format citations, and find related articles via NCBI's E-utilities. Articles are keyed by PMID (integer); PMC full text by PMCID (`PMC` prefix); most also carry a DOI. Typical flow: `pubmed_search_articles` → `pubmed_fetch_articles` → `pubmed_fetch_fulltext`. When PubMed itself comes up empty (preprints, EPMC-only OA), broaden via `pubmed_europepmc_search`, then `pubmed_europepmc_fetch` with `records: [{ source, epmcId }]` copied from a hit for its complete abstract. Prefer deterministic resolvers when inputs are structured: `pubmed_lookup_citation` for partial references, `pubmed_convert_ids` to crosswalk IDs. Refine queries with `pubmed_lookup_mesh` and `pubmed_spell_check`. For an article's citation influence, `pubmed_fetch_citation_metrics` returns its Relative Citation Ratio, NIH percentile, and citation counts (Source: NIH iCite, https://icite.od.nih.gov/). The pubmed-guide skill (skill://pubmed-guide/SKILL.md) carries the gates for MeSH and query syntax, DOI-to-PMID routes outside PMC, resolving reference lists, citation counts, and full-text availability.",
+    "Use the pubmed_* tools to search PubMed and PubMed Central, fetch article metadata and full text, format citations, and find related articles via NCBI's E-utilities. Articles are keyed by PMID (integer); PMC full text by PMCID (`PMC` prefix); most also carry a DOI. Typical flow: `pubmed_search_articles` → `pubmed_fetch_articles` → `pubmed_fetch_fulltext`. When PubMed itself comes up empty (preprints, EPMC-only OA), broaden via `pubmed_europepmc_search`, then `pubmed_europepmc_fetch` with `records: [{ source, epmcId }]` copied from a hit for its complete abstract. Prefer deterministic resolvers when inputs are structured: `pubmed_lookup_citation` for partial references, `pubmed_convert_ids` to crosswalk IDs. Refine queries with `pubmed_lookup_mesh` and `pubmed_spell_check`. For an article's citation influence, `pubmed_fetch_citation_metrics` returns its Relative Citation Ratio, NIH percentile, and citation counts (Source: NIH iCite, https://icite.od.nih.gov/). For publications by the configured institution (default Swiss TPH), use `swisstph_search_publications`. The pubmed-guide skill (skill://pubmed-guide/SKILL.md) carries the gates for MeSH and query syntax, DOI-to-PMID routes outside PMC, resolving reference lists, citation counts, and full-text availability.",
   landing: {
     requireAuth: false,
     tagline:

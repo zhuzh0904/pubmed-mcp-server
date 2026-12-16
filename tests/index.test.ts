@@ -23,6 +23,7 @@ const lookupMeshTool = { id: 'lookup-mesh-tool' };
 const lookupCitationTool = { id: 'lookup-citation-tool' };
 const convertIdsTool = { id: 'convert-ids-tool' };
 const fetchCitationMetricsTool = { id: 'fetch-citation-metrics-tool' };
+const swisstphSearchPublicationsTool = { id: 'swisstph-search-publications-tool' };
 const pubmedEuropepmcSearchTool = { id: 'pubmed-europepmc-search-tool' };
 const pubmedEuropepmcFetchTool = { id: 'pubmed-europepmc-fetch-tool' };
 const databaseInfoResource = { id: 'database-info-resource' };
@@ -108,6 +109,10 @@ vi.mock('@/mcp-server/tools/definitions/fetch-citation-metrics.tool.js', () => (
   fetchCitationMetricsTool,
 }));
 
+vi.mock('@/mcp-server/tools/definitions/swisstph-search-publications.tool.js', () => ({
+  swisstphSearchPublicationsTool,
+}));
+
 vi.mock('@/mcp-server/tools/definitions/pubmed-europepmc-search.tool.js', () => ({
   pubmedEuropepmcSearchTool,
 }));
@@ -159,6 +164,7 @@ describe('server entry point', () => {
       lookupCitationTool,
       convertIdsTool,
       fetchCitationMetricsTool,
+      swisstphSearchPublicationsTool,
       pubmedEuropepmcSearchTool,
       pubmedEuropepmcFetchTool,
     ]);
@@ -174,7 +180,7 @@ describe('server entry point', () => {
     expect(appConfig.tools).not.toContain(pubmedEuropepmcSearchTool);
     expect(appConfig.tools).not.toContain(pubmedEuropepmcFetchTool);
     expect(appConfig.tools).toContain(fetchCitationMetricsTool);
-    expect(appConfig.tools).toHaveLength(10);
+    expect(appConfig.tools).toHaveLength(11);
   });
 
   it('names the citation-metrics tool and credits NIH iCite in its instructions', async () => {
@@ -183,6 +189,15 @@ describe('server entry point', () => {
     const appConfig = createApp.mock.calls[0]?.[0] as { instructions: string };
     expect(appConfig.instructions).toContain(
       "For an article's citation influence, `pubmed_fetch_citation_metrics` returns its Relative Citation Ratio, NIH percentile, and citation counts (Source: NIH iCite, https://icite.od.nih.gov/).",
+    );
+  });
+
+  it('points institution searches at swisstph_search_publications', async () => {
+    await loadModule();
+
+    const appConfig = createApp.mock.calls[0]?.[0] as { instructions: string };
+    expect(appConfig.instructions).toContain(
+      'For publications by the configured institution (default Swiss TPH), use `swisstph_search_publications`.',
     );
   });
 
