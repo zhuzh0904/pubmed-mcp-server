@@ -22,8 +22,11 @@ import {
   OPENALEX_API_BASE,
   OPENALEX_MAX_PAGE_SIZE,
   type OpenAlexListedWork,
+  type OpenAlexSearchedWork,
   type OpenAlexWork,
   OpenAlexWorkSchema,
+  type OpenAlexWorkSearch,
+  OpenAlexWorkSearchResponseSchema,
   OpenAlexWorksResponseSchema,
 } from './types.js';
 
@@ -303,6 +306,43 @@ export class OpenAlexApiClient {
       works: parsed.results ?? [],
       totalCount: parsed.meta?.count ?? 0,
     };
+  }
+
+  /**
+   * One page of works with at least one author affiliated with `opts.rorId`,
+   * matching `opts.search`, plus OpenAlex's own total (the row count when
+   * OpenAlex omits it). Relevance order unless `opts.sort` asks for citations
+   * or newest first. The query travels only as `search=`, never in `filter=`.
+   */
+  async searchWorks(
+    opts: OpenAlexWorkSearch,
+    signal?: AbortSignal,
+  ): Promise<{ works: OpenAlexSearchedWork[]; totalCount: number }> {
+    const filters = [`authorships.institutions.ror:${opts.rorId}`];
+    if (opts.fromYear !== undefined) filters.push(`from_publication_date:${opts.fromYear}-01-01`);
+    if (opts.toYear !== undefined) filters.push(`to_publication_date:${opts.toYear}-12-31`);
+
+    const params = this.buildParams({
+      search: opts.search,
+      filter: filters.join(','),
+      select: 'id,doi,display_name,publication_year,cited_by_count,ids,open_access',
+      per_page: String(Math.min(opts.perPage, OPENALEX_MAX_PAGE_SIZE)),
+    });
+    if (opts.sort === 'citations') params.set('sort', 'cited_by_count:desc');
+    if (opts.sort === 'newest') params.set('sort', 'publication_date:desc');
+
+    const ctx = requestContextService.createRequestContext({
+      operation: 'OpenAlexSearchWorks',
+      additionalContext: { rorId: opts.rorId, sort: opts.sort },
+    });
+    const response = await this.request(
+      `${OPENALEX_API_BASE}/works?${params.toString()}`,
+      ctx,
+      signal ? { signal } : {},
+    );
+    const parsed = parseBody(OpenAlexWorkSearchResponseSchema, await readBody(response.text()));
+    const works = parsed.results ?? [];
+    return { works, totalCount: parsed.meta?.count ?? works.length };
   }
 
   /** Helper: fetch a /works?... URL and return parsed results. */

@@ -56,7 +56,9 @@ import {
   OPENALEX_MAX_UPSTREAM_REQUESTS,
   type OpenAlexListedWork,
   type OpenAlexRelatedResult,
+  type OpenAlexSearchedWork,
   type OpenAlexWork,
+  type OpenAlexWorkSearch,
 } from './types.js';
 
 /** Ceiling on one backoff sleep, so a high retry count cannot grow it without bound. */
@@ -309,6 +311,25 @@ export class OpenAlexService {
       n,
       `resolveReferencedWorks(${pmid})`,
       window,
+      signal,
+    );
+  }
+
+  /**
+   * One page of works with at least one author affiliated with `opts.rorId`,
+   * plus OpenAlex's own total, under the same retry loop and shared deadline as
+   * the other calls. A spent daily budget or a rejected key fails fast, as the
+   * client classifies it.
+   */
+  searchInstitutionWorks(
+    opts: OpenAlexWorkSearch,
+    signal?: AbortSignal,
+    deadline?: CallDeadline,
+  ): Promise<{ works: OpenAlexSearchedWork[]; totalCount: number }> {
+    return this.runBounded(
+      (loopSignal) => this.client.searchWorks(opts, loopSignal),
+      `searchWorks(${opts.rorId})`,
+      this.callWindow(deadline),
       signal,
     );
   }

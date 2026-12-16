@@ -101,3 +101,40 @@ export interface OpenAlexRelatedResult {
    */
   totalCount: number;
 }
+
+/**
+ * One row of an institution search (`searchWorks`), selected as
+ * `id,doi,display_name,publication_year,cited_by_count,ids,open_access`. Only
+ * `id` is required; every other field may be missing or `null` upstream and
+ * reads as absent.
+ */
+const OpenAlexSearchedWorkSchema = z.looseObject({
+  id: z.string(),
+  doi: nullAsAbsent(z.string()),
+  display_name: nullAsAbsent(z.string()),
+  publication_year: nullAsAbsent(z.number()),
+  cited_by_count: nullAsAbsent(z.number()),
+  ids: nullAsAbsent(z.looseObject({ pmid: nullAsAbsent(z.string()) })),
+  open_access: nullAsAbsent(z.looseObject({ oa_url: nullAsAbsent(z.string()) })),
+});
+
+/** One row of an institution search. */
+export type OpenAlexSearchedWork = z.infer<typeof OpenAlexSearchedWorkSchema>;
+
+/** An institution-search body: its rows and OpenAlex's own total. */
+export const OpenAlexWorkSearchResponseSchema = z.looseObject({
+  results: nullAsAbsent(z.array(OpenAlexSearchedWorkSchema)),
+  meta: nullAsAbsent(z.looseObject({ count: nullAsAbsent(z.number()) })),
+});
+
+/** One institution-affiliation search against `/works` (`searchWorks`). */
+export interface OpenAlexWorkSearch {
+  fromYear?: number;
+  perPage: number;
+  /** Bare ROR ID of the institution at least one author is affiliated with. */
+  rorId: string;
+  /** Free-text search, sent as `search=`, never inside `filter=`. */
+  search: string;
+  sort: 'relevance' | 'citations' | 'newest';
+  toYear?: number;
+}
