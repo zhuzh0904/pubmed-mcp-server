@@ -93,6 +93,13 @@ const ServerConfigSchema = z.object({
     .string()
     .optional()
     .describe('Optional OpenAlex API key for higher daily budget and rate limits'),
+  institutionRorId: z
+    .string()
+    .regex(/^0[a-hj-km-np-tv-z0-9]{6}[0-9]{2}$/)
+    .default('03adhka07')
+    .describe(
+      'Bare ROR ID (e.g. 03adhka07, Swiss TPH) of the institution swisstph_search_publications searches',
+    ),
 });
 
 /** The parsed config, with an unset `requestDelayMs` resolved to its keyed or keyless default. */
@@ -122,6 +129,7 @@ export function getServerConfig(): ServerConfig {
       europepmcTimeoutMs: 'EUROPEPMC_TIMEOUT_MS',
       europepmcTotalDeadlineMs: 'EUROPEPMC_TOTAL_DEADLINE_MS',
       openalexApiKey: 'OPENALEX_API_KEY',
+      institutionRorId: 'INSTITUTION_ROR_ID',
     });
     /**
      * An API key raises NCBI's rate ceiling from ~3 req/s to ~10 req/s, so an

@@ -220,6 +220,26 @@ describe('getServerConfig', () => {
     },
   );
 
+  describe('INSTITUTION_ROR_ID', () => {
+    it('defaults to Swiss TPH', async () => {
+      delete process.env.INSTITUTION_ROR_ID;
+      const getServerConfig = await loadModule();
+      expect(getServerConfig().institutionRorId).toBe('03adhka07');
+    });
+
+    it('reads a configured ROR ID', async () => {
+      vi.stubEnv('INSTITUTION_ROR_ID', '01swzsf04');
+      const getServerConfig = await loadModule();
+      expect(getServerConfig().institutionRorId).toBe('01swzsf04');
+    });
+
+    it('rejects a value that is not a bare 9-character ROR ID', async () => {
+      vi.stubEnv('INSTITUTION_ROR_ID', 'https://ror.org/03adhka07');
+      const getServerConfig = await loadModule();
+      expect(() => getServerConfig()).toThrow(/INSTITUTION_ROR_ID/);
+    });
+  });
+
   it('caches the config on repeated calls', async () => {
     delete process.env.NCBI_API_KEY;
     delete process.env.NCBI_TOOL_IDENTIFIER;
