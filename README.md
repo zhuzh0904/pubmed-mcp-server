@@ -41,6 +41,7 @@ Biomedical literature from PubMed, PubMed Central, and Europe PMC. Search it, fe
 | `pubmed_europepmc_search` | Search Europe PMC for preprints, patents, Agricola, and open-access records PubMed doesn't carry |
 | `pubmed_europepmc_fetch` | Fetch complete Europe PMC records, including the untruncated abstract, as `records: [{ source, epmcId }]` |
 | `pubmed_fetch_citation_metrics` | Fetch NIH iCite citation metrics by PMID: Relative Citation Ratio, NIH percentile, citation counts and rates |
+| `swisstph_search_publications` | Search OpenAlex for works with an author affiliated with the configured institution (default Swiss TPH), by topic and year |
 | `pubmed_format_citations` | Format citations in APA 7th, MLA 9th, BibTeX, RIS, or Vancouver (ICMJE/NLM), with linked retraction and correction notices |
 | `pubmed_find_related` | Find similar articles, citing articles, or references for a PMID |
 | `pubmed_spell_check` | Correct a misspelled PubMed query via NCBI ESpell |
@@ -122,6 +123,16 @@ Biomedical literature from PubMed, PubMed Central, and Europe PMC. Search it, fe
 - Relative Citation Ratio (with a provisional flag), NIH percentile, citation count and rates, Approximate Potential to Translate, MeSH category shares, and clinical citation counts; `includeClinicalCitations` adds `clinicalCitationPmids`, the PMIDs of the clinical articles citing each record (uncapped, so off by default)
 - iCite does not flag retractions; check `pubmed_fetch_articles` for notices (Europe PMC records carry them too)
 - Source: [NIH iCite](https://icite.od.nih.gov/)
+
+---
+
+### `swisstph_search_publications` <sub>tool</sub>
+
+- Works with at least one author affiliated with the institution named by `INSTITUTION_ROR_ID` (default `03adhka07`, Swiss TPH), matching a free-text `query`, optionally bounded by `fromYear`/`toYear`
+- `sort`: `relevance` (default), `citations`, or `newest`; `limit` up to 50; `totalCount` reports every match, with a notice when more matched than were returned
+- Each work carries its OpenAlex ID and, where OpenAlex has them, title, year, DOI, PMID, citation count, and open-access URL; pass PMIDs to `pubmed_fetch_articles` for abstracts
+- Draws on the same OpenAlex budget as `pubmed_find_related`: keyless calls share the per-IP daily pool, `OPENALEX_API_KEY` gives a dedicated one; a spent budget fails fast as `openalex_budget_exceeded`
+- Source: [OpenAlex](https://openalex.org/)
 
 ---
 
@@ -256,7 +267,8 @@ An [NCBI API key](https://www.ncbi.nlm.nih.gov/account/settings/) in `NCBI_API_K
 | `EUROPEPMC_MAX_RETRIES` | Retry attempts for failed Europe PMC, OpenAlex, and iCite requests; the iCite request behind `cited_by` makes at most one. | `3` |
 | `EUROPEPMC_TIMEOUT_MS` | Per-request timeout for Europe PMC, OpenAlex, and iCite calls, in ms. | `20000` |
 | `EUROPEPMC_TOTAL_DEADLINE_MS` | Deadline for one Europe PMC or OpenAlex call across queue wait, retries, and backoff, in ms. iCite calls keep a fixed 50 s deadline. | `45000` |
-| `OPENALEX_API_KEY` | Optional [OpenAlex](https://openalex.org/settings/api-key) API key for `pubmed_find_related`'s OpenAlex fallback; raises the daily budget from the shared $0.10/day IP pool to a dedicated $1/day budget and 30 req/s. | none |
+| `OPENALEX_API_KEY` | Optional [OpenAlex](https://openalex.org/settings/api-key) API key for `pubmed_find_related`'s OpenAlex fallback and `swisstph_search_publications`; raises the daily budget from the shared $0.10/day IP pool to a dedicated $1/day budget and 30 req/s. | none |
+| `INSTITUTION_ROR_ID` | Bare ROR ID of the institution `swisstph_search_publications` searches. | `03adhka07` (Swiss TPH) |
 | `MCP_TRANSPORT_TYPE` | Transport: `stdio` or `http`. | `stdio` |
 | `MCP_HTTP_PORT` | HTTP server port. | `3010` |
 | `MCP_SESSION_MODE` | HTTP session mode: `stateless`, `stateful`, or `auto`. | `stateless` |
@@ -326,7 +338,7 @@ The image defaults to HTTP transport, stateless session mode, and logs to `/var/
 | `src/services/europe-pmc` | Europe PMC service — search + `fullTextXML` JATS retrieval. Reuses the NCBI JATS parser. |
 | `src/services/unpaywall` | Unpaywall service — DOI → OA location resolution and content fetch (HTML/PDF). HTML extraction runs off-thread: a worker thread per extraction, a 10 s deadline or the time the tool call has left when that is less, two at a time per process. Each content read is held to 50 MiB. |
 | `src/services/icite` | NIH iCite service — citation metrics for `pubmed_fetch_citation_metrics` and the citing list `pubmed_find_related` merges into `cited_by`. |
-| `src/services/openalex` | OpenAlex service — last-resort provider for `pubmed_find_related`. |
+| `src/services/openalex` | OpenAlex service — last-resort provider for `pubmed_find_related`, and the institution search behind `swisstph_search_publications`. |
 | `src/config` | Server-specific environment variable parsing and validation with Zod. |
 | `tests/` | Unit and integration tests, mirroring the `src/` structure. |
 | `skills/` | The published `pubmed-guide` agent skill, served over MCP and shipped in the package, the `.mcpb` bundle, and the Docker image. |
